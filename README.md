@@ -124,10 +124,10 @@ npm start
 <summary>展开查看 GitHub Actions 运行步骤</summary>
 
 1. Fork 本仓库；
-2. Settings → Actions → Workflow permissions 改为 **Read and write permissions**；
-3. 创建名为 `user` 的 Environment，添加变量 `TY_ACCOUNTS`（格式同上）；
-4. 按需配置推送密钥；
-5. 启用 Actions，任务默认每天早上执行。
+2. Settings → Actions → General → Workflow permissions 改为 **Read and write permissions**（签到后需要空提交保活）；
+3. Settings → Secrets and variables → Actions → **Secrets** 添加 `TY_ACCOUNTS`（值格式同青龙环境变量，即 `[{"userName":"手机号","password":"密码"}]`）；
+4. 需要推送就继续在同页面添加对应推送变量（如 `SENDKEY`）；想打开调试日志则在 **Variables** 中添加 `debug=1`；
+5. 到 Actions 页启用 workflow，默认每天 02:35(UTC) 执行，也可手动 `Run workflow`。
 
 </details>
 
