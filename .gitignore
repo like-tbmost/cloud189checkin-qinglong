@@ -1,6 +1,8 @@
 # ===== 敏感凭据，绝不提交 =====
 .env
+.token
 .token/
+.token*
 *.token
 config.json
 config.json.bak.*
