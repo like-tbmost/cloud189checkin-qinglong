@@ -1,0 +1,147 @@
+# Cloud189Checkin · 青龙面板部署版
+
+> 天翼云盘每日自动签到（随机容量奖励），支持多账号、多种消息推送。
+> 本仓库由 **[@like-tbmost](https://github.com/like-tbmost)** 整理，**重点补充青龙面板部署方式**，方便大家直接用青龙面板定时任务运行。
+
+---
+
+## ⚠️ 重要安全说明
+
+1. **绝不提交 `.env` 和 `.token/`**：里面是你的天翼账号密码和登录令牌，仓库是公开的，提交即泄露。本项目已通过 `.gitignore` 屏蔽，请保持。
+2. 账号密码请只填写在青龙面板的**环境变量**或本地 `.env`（不入库）中。
+3. 因错误使用导致账号密码泄露或账号异常，责任自负。
+
+---
+
+## 一、青龙面板部署（本仓库重点）
+
+### 1. 环境要求
+
+- 青龙面板（推荐 `whyour/qinglong`）2.x，容器内需有 **Node.js 18+**（青龙 2.x 一般自带或可在「依赖管理 → Node.js」安装）
+- 一个天翼云盘账号（手机号 + 密码）
+
+### 2. 导入脚本
+
+在青龙面板：**脚本管理 → 新建仓库（或上传文件）**，把本仓库导入到脚本目录。导入后目录结构应如下（假设目录名为 `Cloud189Checkin-main`）：
+
+```
+/ql/data/scripts/Cloud189Checkin-main/
+├── cloud189checkin.sh   # 启动脚本
+├── package.json
+├── accounts.js
+├── .env.example
+├── src/
+│   ├── app.js
+│   ├── logger.js
+│   ├── utils.js
+│   └── push/
+└── ...
+```
+
+> 本仓库的 `cloud189checkin.sh` 会自动以「脚本所在目录」为项目根目录，**放任意子目录都能运行**，不依赖固定路径。
+
+### 3. 配置账号（环境变量）
+
+在青龙面板：**环境变量 → 新增变量**：
+
+| 变量名 | 值 | 说明 |
+| --- | --- | --- |
+| `TY_ACCOUNTS` | `[{"userName":"你的手机号","password":"你的密码"}]` | **必填**，多账号用逗号分隔写在一个数组里 |
+
+- 密码含 `#`、`$` 等特殊字符导致解析报错时，把整个值用**单引号**包起来：
+  `'[{"userName":"13800138000","password":"abc#123"}]'`
+- 需要的推送变量（可选，见下文「推送配置」）也一并在此添加。
+
+### 4. 安装依赖
+
+青龙面板：**定时任务 → 新建任务**，先建一个一次性任务装依赖（装完可删）：
+
+```sh
+cd /ql/data/scripts/Cloud189Checkin-main && npm install
+```
+
+### 5. 新建定时签到任务
+
+青龙面板：**定时任务 → 新建任务**：
+
+- **名称**：`cloud189checkin`
+- **命令**：
+  ```sh
+  sh /ql/data/scripts/Cloud189Checkin-main/cloud189checkin.sh
+  ```
+  或（等价写法，脚本内已自动 cd）：
+  ```sh
+  sh -c "cd /ql/data/scripts/Cloud189Checkin-main && npm start"
+  ```
+- **定时规则**：例如 `24 45 8 * * *`（每天 08:45:24），按你希望的时间设置
+
+> `cloud189checkin.sh` 内置了依赖自检：`node_modules` 不存在时会自动执行一次 `npm install`，因此也可以省略第 4 步。
+
+### 6. 测试与查看日志
+
+在任务列表点「运行」手动测试一次，查看日志确认签到成功与推送结果。
+
+---
+
+## 二、推送配置（可选）
+
+在青龙环境变量中添加对应变量，留空则不推送该渠道：
+
+| 渠道 | 变量 |
+| --- | --- |
+| Server 酱 | `SENDKEY`（[获取地址](https://sct.ftqq.com/)） |
+| Telegram Bot | `TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID` |
+| 微信群机器人 | `WECOM_BOT_KEY`、`WECOM_BOT_TELPHONE` |
+| WxPusher | `WX_PUSHER_APP_TOKEN`、`WX_PUSHER_UID` |
+| PushPlus | `PUSH_PLUS_TOKEN`（[获取地址](https://www.pushplus.plus/uc.html)） |
+| ShowDoc | `SHOWDOC_KEY`（[获取地址](https://push.showdoc.com.cn)） |
+| Bark（iOS/Mac） | `BARK_KEY`，可选 `BARK_SERVER` |
+
+可调项：
+
+- `EXEC_THRESHOLD`：签到并发数。默认不开启（执行 1 次）；并发可能同时领到奖励但有风险，建议最多设为 `5`。
+
+---
+
+## 三、本地 / GitHub Actions 运行
+
+<details>
+<summary>展开查看本地运行步骤</summary>
+
+环境：**Node.js 18+**
+
+```bash
+git clone https://github.com/like-tbmost/cloud189checkin-qinglong.git
+cd cloud189checkin-qinglong
+cp .env.example .env      # 然后编辑 .env 填写账号
+npm install
+npm start
+```
+
+</details>
+
+<details>
+<summary>展开查看 GitHub Actions 运行步骤</summary>
+
+1. Fork 本仓库；
+2. Settings → Actions → Workflow permissions 改为 **Read and write permissions**；
+3. 创建名为 `user` 的 Environment，添加变量 `TY_ACCOUNTS`（格式同上）；
+4. 按需配置推送密钥；
+5. 启用 Actions，任务默认每天早上执行。
+
+</details>
+
+---
+
+## 四、目录说明（玄武面板）
+
+玄武面板部署教程见 [`doc/xuanwu/README.md`](doc/xuanwu/README.md)。
+
+---
+
+## 📄 版权归属说明
+
+- 本项目源代码基于开源项目 **[wes-lin/Cloud189Checkin](https://github.com/wes-lin/Cloud189Checkin)**，原作者 **WesLin**，采用 **MIT License** 开源，版权归原作者所有。
+- 本仓库由 **[@like-tbmost](https://github.com/like-tbmost)** 整理，**仅补充/优化了青龙面板部署方式与使用文档**，源码著作权仍归原作者 WesLin。
+- 原项目完整版权声明与许可条款见 [`LICENSE`](LICENSE) 文件，该声明与条款在任何分发中均予保留。
+- 本仓库为个人使用整理分享，如有侵权请联系删除。
